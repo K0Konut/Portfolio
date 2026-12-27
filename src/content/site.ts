@@ -21,6 +21,8 @@ export const SITE = {
   repository: field('depot'),
   cv: { fr: '/cv/cv-fr.pdf', en: '/cv/cv-en.pdf' },
   // Mesure d'audience Dashility (architecture technique §9) : identifiant public de l'espace, pas un secret
+  // Édition visuelle (architecture technique §4 bis) : seule origine autorisée à piloter le mode édition
+  dashboard: 'https://dashility.costamask.dev',
   analytics: {
     key: 'pk_z24oKoDW6UqVHDQNzTaAxg',
     endpoint: 'https://dashility.costamask.dev/api/e',
