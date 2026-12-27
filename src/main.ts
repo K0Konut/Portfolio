@@ -1,4 +1,4 @@
-import { initAnalytics } from '@dashility/client'
+import { initAnalytics, isEditMode } from '@dashility/client'
 import { ViteSSG } from 'vite-ssg'
 import './styles/tokens.css'
 import './styles/base.css'
@@ -44,6 +44,10 @@ export const createApp = ViteSSG(
   ({ app, router, isClient }) => {
     // Navigateur seulement : rien n'est mesuré pendant le pré-rendu (architecture technique §9)
     if (isClient) initAnalytics(SITE.analytics)
+    // Dans le cadre de Dashility : les brouillons et les zones modifiables (architecture technique §4 bis)
+    if (isClient && isEditMode()) {
+      void import('./content/edit').then(({ startEditMode }) => startEditMode(router))
+    }
     const i18n = createAppI18n()
     app.use(i18n)
     app.directive('reveal', vReveal)

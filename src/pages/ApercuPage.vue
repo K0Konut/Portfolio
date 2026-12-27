@@ -4,9 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import SectionWave from '../components/fonds/SectionWave.vue'
 import PageIntro from '../components/mise-en-page/PageIntro.vue'
+import { isEditMode } from '@dashility/client'
 import { useLocale } from '../composables/useLocale'
 import { isObject } from '../content/check'
-import { parseProject } from '../content/projects'
+import { editState } from '../content/edit-state'
+import { parseProject, projects } from '../content/projects'
 import { SITE } from '../content/site'
 import type { Project } from '../content/types'
 import type { Locale } from '../router/routes'
@@ -57,10 +59,24 @@ async function read(
   }
 }
 
+/* Mode édition (architecture technique §4 bis) : un projet jamais publié n'a pas de page pré-rendue ;
+   Dashility l'ouvre ici avec ?dashility-entry=<id>, et il se lit dans les brouillons, sans jeton. */
+const editId = computed(() => {
+  const id = route.query['dashility-entry']
+  return typeof id === 'string' ? id : null
+})
+const draft = computed(() =>
+  editId.value && editState.active
+    ? projects(locale.value).find((p) => p.id === editId.value)
+    : undefined,
+)
+
 /** undefined : chargement */
 const state = ref<Awaited<ReturnType<typeof read>>>()
 let request = 0
 async function load() {
+  // Dans le cadre de Dashility, l'entrée vient des brouillons : pas de jeton à lire
+  if (editId.value && isEditMode()) return
   state.value = undefined
   const id = ++request
   const result = await read(route.query['dashility-preview'], locale.value)
@@ -84,7 +100,8 @@ const until = computed(
 </script>
 
 <template>
-  <EtudeDeCasPage v-if="typeof state === 'object'" :preview="state.project" />
+  <EtudeDeCasPage v-if="draft" :preview="draft" />
+  <EtudeDeCasPage v-else-if="typeof state === 'object'" :preview="state.project" />
   <main v-else id="contenu" tabindex="-1" :aria-busy="!state">
     <PageIntro full :title="state ? t('preview.unavailable') : t('preview.loading')">
       <template v-if="state" #default>{{ state }}</template>
@@ -93,7 +110,8 @@ const until = computed(
   </main>
   <!-- Pastille fixe dans le coin : jamais au milieu d'une page courte, sans toucher à l'en-tête. La langue se
        change dans l'en-tête, qui garde le jeton (useLocale) -->
-  <aside class="pastille" :aria-label="t('preview.label')">
+  <!-- En mode édition, la barre de Dashility porte déjà l'état de l'entrée -->
+  <aside v-if="!draft" class="pastille" :aria-label="t('preview.label')">
     <strong>{{ t('preview.label') }}</strong>
     <p v-if="typeof state === 'object'">
       {{ t(`preview.status.${state.preview.status}`) }}
