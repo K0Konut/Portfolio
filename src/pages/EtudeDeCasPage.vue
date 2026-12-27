@@ -11,6 +11,7 @@ import StickyToc from '../components/ui/StickyToc.vue'
 import TextLink from '../components/ui/TextLink.vue'
 import { useLocale } from '../composables/useLocale'
 import { absolute } from '../composables/useSeo'
+import { entry } from '../content/edit-state'
 import { caseSections, projects } from '../content/projects'
 import { SITE } from '../content/site'
 import type { Project } from '../content/types'
@@ -26,8 +27,11 @@ const { t } = useI18n()
 const { locale, to } = useLocale()
 
 const list = computed(() => projects(locale.value))
+// Mode édition : l'adresse est celle de la version en ligne, le brouillon a pu changer d'identifiant
 const index = computed(() =>
-  list.value.findIndex((p) => p.slug === (props.preview?.slug ?? route.params.slug)),
+  list.value.findIndex(
+    (p) => (p.publishedSlug ?? p.slug) === (props.preview?.slug ?? route.params.slug),
+  ),
 )
 const project = computed(() => props.preview ?? list.value[index.value])
 const toc = computed(() =>
@@ -59,7 +63,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <main id="contenu" tabindex="-1">
+  <main id="contenu" tabindex="-1" v-bind="entry(project?.id, true)">
     <template v-if="project">
       <EtudeEnTete :project="project" />
       <SectionWave :seed="2" from="violet" to="nuit" />
@@ -115,6 +119,10 @@ useSeoMeta({
    Les textes riches de Dashility arrivent dans un .rich sans boîte : leurs paragraphes suivent la grille. */
 .prose :deep(.rich) {
   display: contents;
+}
+/* Mode édition : une zone a besoin d'une boîte, pour son contour et son emplacement vide */
+.prose :deep(.rich[data-dashility-field]) {
+  display: block;
 }
 .prose :deep(h2) {
   margin: 0;

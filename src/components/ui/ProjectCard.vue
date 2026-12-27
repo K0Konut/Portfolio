@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocale } from '../../composables/useLocale'
+import { entry, field } from '../../content/edit-state'
 import type { ProjectSummary } from '../../content/types'
 import BaseTag from '../ui/BaseTag.vue'
 import DeviceFrame from './DeviceFrame.vue'
@@ -12,8 +13,10 @@ const { to } = useLocale()
 </script>
 
 <template>
-  <article class="card">
+  <!-- Mode édition (architecture technique §4 bis) : la carte est une entrée, ses textes des zones -->
+  <article class="card" v-bind="entry(project.id)">
     <DeviceFrame
+      v-bind="field('capture')"
       :device="project.capture.device"
       :src="project.capture.src"
       :srcset="project.capture.srcset"
@@ -21,15 +24,15 @@ const { to } = useLocale()
       :label="project.capture.label ?? project.title"
     />
     <div class="body">
-      <div class="tags">
+      <div class="tags" v-bind="field('type')">
         <BaseTag v-for="tag in project.tags" :key="tag">{{ tag }}</BaseTag>
       </div>
-      <h3 class="display">
+      <h3 class="display" v-bind="field('titre')">
         <RouterLink :to="to('etude-de-cas', { slug: project.slug })">{{
           project.title
         }}</RouterLink>
       </h3>
-      <p class="desc">{{ project.description }}</p>
+      <p class="desc" v-bind="field('accroche')">{{ project.description }}</p>
       <p class="stack">{{ project.stack.join(' · ') }}</p>
     </div>
   </article>
@@ -83,6 +86,10 @@ h3 a::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+}
+/* Mode édition : le lien ne couvre plus la carte, sinon un clic sur l'accroche modifierait le titre */
+.card[data-dashility-entry] h3 a::after {
+  content: none;
 }
 .desc {
   margin: 0;

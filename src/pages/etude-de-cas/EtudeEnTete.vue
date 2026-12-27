@@ -5,6 +5,7 @@ import BaseButton from '../../components/ui/BaseButton.vue'
 import BaseTag from '../../components/ui/BaseTag.vue'
 import DefinitionList from '../../components/ui/DefinitionList.vue'
 import DeviceFrame from '../../components/ui/DeviceFrame.vue'
+import { field } from '../../content/edit-state'
 import { formatPeriod } from '../../content/projects'
 import type { Project } from '../../content/types'
 import { useLocale } from '../../composables/useLocale'
@@ -39,11 +40,11 @@ const fiche = computed(() => {
   <section class="head fond-violet" :aria-labelledby="titleId">
     <div class="container inner">
       <div class="intro">
-        <div v-reveal class="tags">
+        <div v-reveal class="tags" v-bind="field('type')">
           <BaseTag v-for="tag in project.tags" :key="tag">{{ tag }}</BaseTag>
         </div>
-        <h1 :id="titleId" v-reveal class="display">{{ project.title }}</h1>
-        <p v-reveal="1" class="lead">{{ project.description }}</p>
+        <h1 :id="titleId" v-reveal class="display" v-bind="field('titre')">{{ project.title }}</h1>
+        <p v-reveal="1" class="lead" v-bind="field('accroche')">{{ project.description }}</p>
         <div v-if="project.links.code || project.links.demo" v-reveal="2" class="links">
           <BaseButton v-if="project.links.code" :href="project.links.code" icon="github">{{
             t('meta.code')
@@ -57,6 +58,7 @@ const fiche = computed(() => {
       <DeviceFrame
         v-reveal="3"
         class="shot"
+        v-bind="field('capture')"
         :device="project.capture.device"
         :src="project.capture.src"
         :srcset="project.capture.srcset"
