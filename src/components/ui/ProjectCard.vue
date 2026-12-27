@@ -9,14 +9,14 @@ import DeviceFrame from './DeviceFrame.vue'
    Au survol ou au focus, elle s'éclaircit ; pas d'ombre (design plat). Le conteneur fixe sa disposition :
    affiche collée (PosterGrid) ou tuile du bento (BentoGrid). */
 defineProps<{ project: ProjectSummary }>()
-const { to } = useLocale()
+const { toProject } = useLocale()
 </script>
 
 <template>
   <!-- Mode édition (architecture technique §4 bis) : la carte est une entrée, ses textes des zones -->
   <article class="card" v-bind="entry(project.id)">
     <DeviceFrame
-      v-bind="field('capture')"
+      v-bind="field('capture', project.id)"
       :device="project.capture.device"
       :src="project.capture.src"
       :srcset="project.capture.srcset"
@@ -24,15 +24,16 @@ const { to } = useLocale()
       :label="project.capture.label ?? project.title"
     />
     <div class="body">
-      <div class="tags" v-bind="field('type')">
+      <div class="tags" v-bind="field('type', project.id)">
         <BaseTag v-for="tag in project.tags" :key="tag">{{ tag }}</BaseTag>
       </div>
-      <h3 class="display" v-bind="field('titre')">
-        <RouterLink :to="to('etude-de-cas', { slug: project.slug })">{{
+      <!-- La zone est le lien : en mode édition, sa pastille propose « Suivre le lien » -->
+      <h3 class="display">
+        <RouterLink :to="toProject(project)" v-bind="field('titre', project.id)">{{
           project.title
         }}</RouterLink>
       </h3>
-      <p class="desc" v-bind="field('accroche')">{{ project.description }}</p>
+      <p class="desc" v-bind="field('accroche', project.id)">{{ project.description }}</p>
       <p class="stack">{{ project.stack.join(' · ') }}</p>
     </div>
   </article>

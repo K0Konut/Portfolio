@@ -25,54 +25,66 @@ const body = computed(() => props.project.body)
       <div
         v-if="key === 'contexte' || key === 'besoin'"
         class="rich"
-        v-bind="field(key)"
+        v-bind="field(key, project.id)"
         v-html="body[key]"
       />
       <template v-else-if="key === 'methode'">
         <!-- Sans espace autour du texte : une saisie sur place reprend le contenu de la zone tel quel -->
         <p
           v-if="body.methodeIntro || editState.active"
-          v-bind="field('methode_intro')"
+          v-bind="field('methode_intro', project.id)"
           v-text="body.methodeIntro"
         />
         <ol>
           <li v-for="(item, i) in body.methode" :key="i">
-            <strong v-bind="field(`methode.${i}.titre`)">{{ item.title }}</strong>
-            <div class="rich" v-bind="field(`methode.${i}.description`)" v-html="item.html" />
+            <strong v-bind="field(`methode.${i}.titre`, project.id)">{{ item.title }}</strong>
+            <div
+              class="rich"
+              v-bind="field(`methode.${i}.description`, project.id)"
+              v-html="item.html"
+            />
           </li>
         </ol>
-        <p v-if="editState.active && !body.methode.length" v-bind="field('methode')" />
+        <p v-if="editState.active && !body.methode.length" v-bind="field('methode', project.id)" />
       </template>
       <template v-else-if="key === 'choix'">
         <template v-for="(item, i) in body.choix" :key="i">
-          <h3 v-bind="field(`choix.${i}.titre`)">{{ item.title }}</h3>
-          <div class="rich" v-bind="field(`choix.${i}.description`)" v-html="item.html" />
+          <h3 v-bind="field(`choix.${i}.titre`, project.id)">{{ item.title }}</h3>
+          <div
+            class="rich"
+            v-bind="field(`choix.${i}.description`, project.id)"
+            v-html="item.html"
+          />
           <small v-if="item.tradeOff">{{ t('case.tradeOff', { text: item.tradeOff }) }}</small>
         </template>
-        <p v-if="editState.active && !body.choix.length" v-bind="field('choix')" />
+        <p v-if="editState.active && !body.choix.length" v-bind="field('choix', project.id)" />
       </template>
       <template v-else-if="key === 'resultats'">
-        <div v-if="body.resultats.length" class="stats" v-bind="field('resultats')">
+        <div v-if="body.resultats.length" class="stats" v-bind="field('resultats', project.id)">
           <StatBlock v-for="(stat, i) in body.resultats" :key="i" v-bind="stat" :index="i" />
         </div>
-        <p v-else-if="editState.active" v-bind="field('resultats')" />
+        <p v-else-if="editState.active" v-bind="field('resultats', project.id)" />
         <div
           v-if="body.conclusion || editState.active"
           class="rich"
-          v-bind="field('conclusion')"
+          v-bind="field('conclusion', project.id)"
           v-html="body.conclusion ?? ''"
         />
       </template>
       <template v-else>
         <ul>
           <li v-for="(item, i) in body[key as 'contraintes' | 'enseignements']" :key="i">
-            <strong v-bind="field(`${key}.${i}.titre`)">{{ item.title }}</strong>
-            <div class="rich" v-bind="field(`${key}.${i}.description`)" v-html="item.html" />
+            <strong v-bind="field(`${key}.${i}.titre`, project.id)">{{ item.title }}</strong>
+            <div
+              class="rich"
+              v-bind="field(`${key}.${i}.description`, project.id)"
+              v-html="item.html"
+            />
           </li>
         </ul>
         <p
           v-if="editState.active && !body[key as 'contraintes' | 'enseignements'].length"
-          v-bind="field(key)"
+          v-bind="field(key, project.id)"
         />
       </template>
       <!-- eslint-enable vue/no-v-html -->

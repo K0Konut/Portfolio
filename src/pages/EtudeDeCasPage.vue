@@ -24,7 +24,7 @@ import EtudeEnTete from './etude-de-cas/EtudeEnTete.vue'
 const props = defineProps<{ preview?: Project }>()
 const route = useRoute()
 const { t } = useI18n()
-const { locale, to } = useLocale()
+const { locale, to, toProject } = useLocale()
 
 const list = computed(() => projects(locale.value))
 // Mode édition : l'adresse est celle de la version en ligne, le brouillon a pu changer d'identifiant
@@ -76,12 +76,7 @@ useSeoMeta({
       <SectionWave :seed="6" from="nuit" to="rose" />
       <PageSection fond="rose">
         <nav class="end" :aria-label="t('case.after')">
-          <NextLink
-            v-if="next"
-            :label="t('case.next')"
-            :title="next.title"
-            :to="to('etude-de-cas', { slug: next.slug })"
-          />
+          <NextLink v-if="next" :label="t('case.next')" :title="next.title" :to="toProject(next)" />
           <TextLink variant="standalone" :to="to('projets')" icon="arrow-left" icon-start>{{
             t('case.all')
           }}</TextLink>
@@ -121,7 +116,7 @@ useSeoMeta({
   display: contents;
 }
 /* Mode édition : une zone a besoin d'une boîte, pour son contour et son emplacement vide */
-.prose :deep(.rich[data-dashility-field]) {
+.prose :deep(.rich:is([data-dashility-field], [data-dashility-clone])) {
   display: block;
 }
 .prose :deep(h2) {

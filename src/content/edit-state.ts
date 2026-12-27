@@ -10,8 +10,11 @@ export const editState = reactive({
   projects: Object.fromEntries(LOCALES.map((l) => [l, null])) as Record<Locale, Project[] | null>,
 })
 
-/** Attributs d'une zone modifiable (`titre`, `contraintes.0.titre`), en mode édition seulement */
-export const field = (path: string) => (editState.active ? { 'data-dashility-field': path } : {})
+/** Attributs d'une zone modifiable (`titre`, `contraintes.0.titre`), en mode édition seulement, et
+    seulement pour un projet qui vient des brouillons (`id`) : un projet de la copie du build (accueil,
+    aperçu par jeton) n'a pas d'entrée autour de ses zones, que le mode édition ne saurait pas modifier. */
+export const field = (path: string, id: string | undefined) =>
+  editState.active && id ? { 'data-dashility-field': path } : {}
 
 /** Attributs du conteneur d'une entrée ; `page` : la page lui est consacrée (étude de cas, aperçu) */
 export const entry = (id: string | undefined, page = false) =>

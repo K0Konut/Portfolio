@@ -25,11 +25,22 @@ export async function startEditMode(router: Router) {
     },
   })
   if (!session) return
+  // Une relecture plus ancienne (enregistrements rapprochés) ne remplace pas la dernière
+  const latest = Object.fromEntries(LOCALES.map((l) => [l, 0])) as Record<Locale, number>
   const load = async (locale: Locale) => {
+    const request = ++latest[locale]
     const list = await session.content<unknown[]>('projets', locale)
-    editState.projects[locale] = parseProjects(list, 'brouillons', { lenient: true })
+    if (request === latest[locale]) {
+      editState.projects[locale] = parseProjects(list, 'brouillons', { lenient: true })
+    }
   }
-  await Promise.all(LOCALES.map(load))
-  editState.active = true
-  session.onChange(() => void Promise.all(LOCALES.map(load)))
+  const loadAll = () =>
+    Promise.all(LOCALES.map(load)).catch((err: unknown) =>
+      // Lecture refusée (édition visuelle désactivée, session expirée) : la page reste telle quelle
+      console.warn('Dashility : brouillons illisibles', err),
+    )
+  await loadAll()
+  // Sans brouillons lus, le mode reste inactif : la page garde la copie du build, sans zones
+  if (LOCALES.some((l) => editState.projects[l])) editState.active = true
+  session.onChange(() => void loadAll())
 }

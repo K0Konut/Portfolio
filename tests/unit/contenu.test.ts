@@ -139,7 +139,9 @@ describe('mode édition (§4 bis)', () => {
     editState.active = true
     expect(projects('fr')).toEqual([draft])
     expect(caseSections(draft)).toHaveLength(7)
-    expect(field('titre')).toEqual({ 'data-dashility-field': 'titre' })
+    expect(field('titre', 'e3')).toEqual({ 'data-dashility-field': 'titre' })
+    // Un projet de la copie du build (accueil, aperçu par jeton) n'a pas d'entrée : pas de zone
+    expect(field('titre', undefined)).toEqual({})
     expect(entryAttrs('e3', true)).toEqual({
       'data-dashility-entry': 'e3',
       'data-dashility-page': 'e3',
@@ -147,7 +149,7 @@ describe('mode édition (§4 bis)', () => {
   })
 
   it('hors du mode édition, aucun attribut de zone', () => {
-    expect(field('titre')).toEqual({})
+    expect(field('titre', 'e3')).toEqual({})
     expect(entryAttrs('e3')).toEqual({})
   })
 })
