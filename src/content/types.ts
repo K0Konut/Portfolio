@@ -29,7 +29,11 @@ export interface CaseItem {
 
 /** Résumé d'un projet : ce que montrent les cartes (accueil, page Projets) */
 export interface ProjectSummary {
+  /** Identifiant de l'entrée dans Dashility : les zones du mode édition le déclarent (§4 bis) */
+  id?: string
   slug: string
+  /** Identifiant d'URL en ligne, quand il diffère du brouillon (mode édition) */
+  publishedSlug?: string
   title: string
   /** Une ou deux étiquettes : type de projet */
   tags: string[]
