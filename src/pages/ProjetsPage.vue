@@ -7,7 +7,6 @@ import PageIntro from '../components/mise-en-page/PageIntro.vue'
 import PageSection from '../components/mise-en-page/PageSection.vue'
 import ProjectCard from '../components/ui/ProjectCard.vue'
 import { useLocale } from '../composables/useLocale'
-import { editState } from '../content/edit-state'
 import { projects as allProjects } from '../content/projects'
 import ParlonsEn from './blocs/ParlonsEn.vue'
 
@@ -27,8 +26,6 @@ const listTitle = useId()
       <h2 :id="listTitle" class="sr-only">{{ t('case.all') }}</h2>
       <BentoGrid glow>
         <ProjectCard v-for="project in projects" :key="project.slug" :project="project" />
-        <!-- Mode édition (§4 bis) : la case « Ajouter un projet », remplie par le paquet d'édition -->
-        <div v-if="editState.active" data-dashility-add="projets" />
       </BentoGrid>
     </PageSection>
     <SectionWave :seed="4" from="nuit" to="lime" />
