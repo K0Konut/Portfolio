@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { editState, entry as entryAttrs, field } from '../../src/content/edit-state'
+import { describe, expect, it } from 'vitest'
 import selectionEn from '../../content/en/mis-en-avant.json'
 import selectionFr from '../../content/fr/mis-en-avant.json'
 import { sitemapXml } from '../../src/router/sitemap'
@@ -108,49 +107,6 @@ describe('parseProject', () => {
       'choix',
       'resultats',
     ])
-  })
-})
-
-describe('mode édition (§4 bis)', () => {
-  afterEach(() => {
-    editState.active = false
-    editState.projects.fr = null
-  })
-
-  it('affiche un brouillon vide au lieu de faire échouer, avec l’id de son entrée', () => {
-    const draft = { id: 'e1', slug: null, publishedSlug: null, fields: {} }
-    expect(() => parseProject(draft, FILE)).toThrow()
-    const p = parseProject(draft, FILE, { lenient: true })
-    expect(p).toMatchObject({ id: 'e1', slug: 'e1', title: '', description: '', tags: [] })
-    expect(formatPeriod(p.period, 'fr', 'en cours')).toBe('')
-  })
-
-  it('garde l’adresse en ligne d’un brouillon renommé', () => {
-    const p = parseProject(
-      { ...entry(), id: 'e2', slug: 'nouveau', publishedSlug: 'exemple' },
-      FILE,
-    )
-    expect(p).toMatchObject({ slug: 'nouveau', publishedSlug: 'exemple' })
-  })
-
-  it('remplace la copie du build par les brouillons, et montre toutes les sections', () => {
-    const draft = parseProject({ id: 'e3', fields: {} }, FILE, { lenient: true })
-    editState.projects.fr = [draft]
-    editState.active = true
-    expect(projects('fr')).toEqual([draft])
-    expect(caseSections(draft)).toHaveLength(7)
-    expect(field('titre', 'e3')).toEqual({ 'data-dashility-field': 'titre' })
-    // Un projet de la copie du build (accueil, aperçu par jeton) n'a pas d'entrée : pas de zone
-    expect(field('titre', undefined)).toEqual({})
-    expect(entryAttrs('e3', true)).toEqual({
-      'data-dashility-entry': 'e3',
-      'data-dashility-page': 'e3',
-    })
-  })
-
-  it('hors du mode édition, aucun attribut de zone', () => {
-    expect(field('titre', 'e3')).toEqual({})
-    expect(entryAttrs('e3')).toEqual({})
   })
 })
 

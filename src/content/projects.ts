@@ -1,6 +1,5 @@
 import { LOCALES, type Locale } from '../router/pages'
-import { MONTH, isObject, isText, parsePeriod, type Json } from './check'
-import { editState } from './edit-state'
+import { isObject, isText, parsePeriod, type Json } from './check'
 import type { CaseItem, Device, Period, Project, Stat } from './types'
 
 /* Chargeur des études de cas : la copie du contenu de Dashility, content/<langue>/projets.json
@@ -13,15 +12,11 @@ const files = import.meta.glob<unknown>('/content/*/projets.json', {
 
 const DEVICES: Record<string, Device> = { navigateur: 'browser', telephone: 'phone' }
 
-/** Vérifie une entrée de Dashility (type `projets`) et la met en forme ; `where` nomme le fichier.
-    `lenient` (mode édition, §4 bis) : un champ manquant vaut vide au lieu de faire échouer, pour qu'un
-    brouillon incomplet s'affiche et se remplisse sur la page. */
-export function parseProject(entry: unknown, where: string, { lenient = false } = {}): Project {
+/** Vérifie une entrée de Dashility (type `projets`) et la met en forme ; `where` nomme le fichier */
+export function parseProject(entry: unknown, where: string): Project {
   const e = isObject(entry) ? entry : {}
   const f = isObject(e.fields) ? e.fields : {}
-  const id = isText(e.id) ? e.id : undefined
-  // Un brouillon neuf n'a pas encore d'identifiant d'URL : son id le remplace comme clé
-  const slug = isText(e.slug) ? e.slug : lenient && id ? id : '?'
+  const slug = isText(e.slug) ? e.slug : '?'
   // `field` : la page d'aperçu nomme le champ en cause
   const fail = (field: string): never => {
     throw Object.assign(
@@ -29,19 +24,17 @@ export function parseProject(entry: unknown, where: string, { lenient = false } 
       { field },
     )
   }
-  const miss = <T>(field: string, empty: T): T => (lenient ? empty : fail(field))
-  const text = (key: string, v: unknown = f[key]) => (isText(v) ? v : miss(key, ''))
+  const text = (key: string, v: unknown = f[key]) => (isText(v) ? v : fail(key))
   const optional = (key: string, v: unknown = f[key]) =>
     v === null || v === undefined ? undefined : text(key, v)
   const rich = (key: string, v: unknown = f[key]) =>
-    isObject(v) && typeof v.html === 'string' ? v.html : miss(key, '')
-  const list = (key: string) =>
-    Array.isArray(f[key]) ? (f[key] as unknown[]) : miss(key, [] as unknown[])
+    isObject(v) && typeof v.html === 'string' ? v.html : fail(key)
+  const list = (key: string) => (Array.isArray(f[key]) ? (f[key] as unknown[]) : fail(key))
   const choice = (key: string) => {
     const v = f[key]
     return isObject(v) && isText(v.key) && isText(v.label)
       ? { key: v.key, label: v.label }
-      : miss(key, { key: '', label: '' })
+      : fail(key)
   }
   const items = (key: string): CaseItem[] =>
     list(key).map((item) => {
@@ -53,30 +46,28 @@ export function parseProject(entry: unknown, where: string, { lenient = false } 
       }
     })
   const number = (key: string, v: unknown) =>
-    v === null || v === undefined ? undefined : typeof v === 'number' ? v : miss(key, undefined)
+    v === null || v === undefined ? undefined : typeof v === 'number' ? v : fail(key)
 
   if (slug === '?') fail('slug')
-  const period = parsePeriod(f.periode) ?? miss('periode', { start: '' })
+  const period = parsePeriod(f.periode) ?? fail('periode')
   const capture = f.capture
-  const validCapture = isObject(capture) && isText(capture.src) && isObject(capture.srcset)
-  const c = (validCapture ? capture : miss('capture', { srcset: {} })) as Json & { srcset: Json }
-  const device = DEVICES[choice('cadre').key] ?? miss('cadre', 'browser')
+  if (!isObject(capture) || !isText(capture.src) || !isObject(capture.srcset)) fail('capture')
+  const c = capture as Json & { srcset: Json }
+  const device = DEVICES[choice('cadre').key] ?? fail('cadre')
   const stack = list('stack')
-  if (!stack.length || !stack.every(isText)) miss('stack', null)
+  if (!stack.length || !stack.every(isText)) fail('stack')
   const featured =
     typeof f.a_la_une === 'boolean' ? f.a_la_une : f.a_la_une == null ? false : fail('a_la_une')
 
   return {
-    id,
     slug,
-    publishedSlug: isText(e.publishedSlug) ? e.publishedSlug : undefined,
     title: text('titre'),
     description: text('accroche'),
-    tags: [choice('type').label].filter(Boolean),
-    stack: stack.filter(isText),
+    tags: [choice('type').label],
+    stack: stack as string[],
     capture: {
       device,
-      src: typeof c.src === 'string' ? c.src : undefined,
+      src: c.src as string,
       srcset: typeof c.srcset.webp === 'string' ? c.srcset.webp : undefined,
       alt: text('capture.alt', c.alt),
     },
@@ -115,11 +106,11 @@ export function parseProject(entry: unknown, where: string, { lenient = false } 
 const recency = ({ period }: Project) =>
   `${period.ongoing ? '9999-99' : (period.end ?? period.start)} ${period.start}`
 
-/** Les projets d'un fichier copié (ou des brouillons, avec `lenient`), du plus récent au plus ancien */
-export function parseProjects(data: unknown, where: string, options = {}): Project[] {
+/** Les projets d'un fichier copié, du plus récent au plus ancien */
+export function parseProjects(data: unknown, where: string): Project[] {
   if (!Array.isArray(data)) throw new Error(`${where} : une liste de projets est attendue`)
   return data
-    .map((entry) => parseProject(entry, where, options))
+    .map((entry) => parseProject(entry, where))
     .sort((a, b) => recency(b).localeCompare(recency(a)))
 }
 
@@ -132,9 +123,7 @@ const PROJECTS = Object.fromEntries(
 ) as Record<Locale, Project[]>
 
 /** Les projets d'une langue, du plus récent au plus ancien ; un projet sans version anglaise n'est qu'en français */
-export const projects = (locale: Locale): Project[] =>
-  // Mode édition : les brouillons, réactifs (§4 bis)
-  editState.projects[locale] ?? PROJECTS[locale]
+export const projects = (locale: Locale): Project[] => PROJECTS[locale]
 
 const selections = import.meta.glob<unknown>('/content/*/mis-en-avant.json', {
   eager: true,
@@ -168,8 +157,6 @@ export function formatPeriod(period: Period, locale: Locale, ongoing: string): s
     year: 'numeric',
     timeZone: 'UTC',
   })
-  // Brouillon sans période (mode édition) : rien à afficher plutôt qu'une date invalide
-  if (!MONTH.test(period.start)) return ''
   const date = (m: string) => month.format(new Date(`${m}-01T00:00:00Z`))
   const end = period.ongoing
     ? ongoing
@@ -192,9 +179,6 @@ export const CASE_SECTIONS = [
 export type CaseSection = (typeof CASE_SECTIONS)[number]
 
 export const caseSections = ({ body }: Project): CaseSection[] =>
-  CASE_SECTIONS.filter(
-    (key) =>
-      // Mode édition : toutes les sections, pour que les vides se remplissent sur la page
-      editState.active ||
-      (key === 'resultats' ? body.resultats.length > 0 || !!body.conclusion : body[key].length > 0),
+  CASE_SECTIONS.filter((key) =>
+    key === 'resultats' ? body.resultats.length > 0 || !!body.conclusion : body[key].length > 0,
   )

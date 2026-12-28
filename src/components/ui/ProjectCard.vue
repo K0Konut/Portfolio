@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useLocale } from '../../composables/useLocale'
-import { entry, field } from '../../content/edit-state'
 import type { ProjectSummary } from '../../content/types'
 import BaseTag from '../ui/BaseTag.vue'
 import DeviceFrame from './DeviceFrame.vue'
@@ -9,14 +8,12 @@ import DeviceFrame from './DeviceFrame.vue'
    Au survol ou au focus, elle s'éclaircit ; pas d'ombre (design plat). Le conteneur fixe sa disposition :
    affiche collée (PosterGrid) ou tuile du bento (BentoGrid). */
 defineProps<{ project: ProjectSummary }>()
-const { toProject } = useLocale()
+const { to } = useLocale()
 </script>
 
 <template>
-  <!-- Mode édition (architecture technique §4 bis) : la carte est une entrée, ses textes des zones -->
-  <article class="card" v-bind="entry(project.id)">
+  <article class="card">
     <DeviceFrame
-      v-bind="field('capture', project.id)"
       :device="project.capture.device"
       :src="project.capture.src"
       :srcset="project.capture.srcset"
@@ -24,16 +21,15 @@ const { toProject } = useLocale()
       :label="project.capture.label ?? project.title"
     />
     <div class="body">
-      <div class="tags" v-bind="field('type', project.id)">
+      <div class="tags">
         <BaseTag v-for="tag in project.tags" :key="tag">{{ tag }}</BaseTag>
       </div>
-      <!-- La zone est le lien : en mode édition, sa pastille propose « Suivre le lien » -->
       <h3 class="display">
-        <RouterLink :to="toProject(project)" v-bind="field('titre', project.id)">{{
+        <RouterLink :to="to('etude-de-cas', { slug: project.slug })">{{
           project.title
         }}</RouterLink>
       </h3>
-      <p class="desc" v-bind="field('accroche', project.id)">{{ project.description }}</p>
+      <p class="desc">{{ project.description }}</p>
       <p class="stack">{{ project.stack.join(' · ') }}</p>
     </div>
   </article>
@@ -87,10 +83,6 @@ h3 a::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-}
-/* Mode édition : le lien ne couvre plus la carte, sinon un clic sur l'accroche modifierait le titre */
-.card[data-dashility-entry] h3 a::after {
-  content: none;
 }
 .desc {
   margin: 0;
